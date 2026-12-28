@@ -11,7 +11,7 @@ const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
-const CARDS=[
+const BASE_CARDS=[
  {id:'hana',name:'하나 MG새마을금고',re:/하나|MG/i,main:1,card:1},
  {id:'woori',name:'우리 - 카드의정석2',re:/우리|카드의정석/,card:1},
  {id:'samsung',name:'삼성 무신사',re:/삼성/,card:1},
@@ -19,6 +19,7 @@ const CARDS=[
  {id:'etc',name:'기타 카드',re:/국민|KB|신한|롯데|비씨|BC|NH|농협|씨티|카카오|토스|케이뱅크/i,card:1},
  {id:'cash',name:'현금',re:/현금/},
  {id:'acct',name:'계좌이체',re:/계좌|이체/}];
+let CARDS=BASE_CARDS;
 const SHORT={hana:'하나',woori:'우리',samsung:'삼성',hyundai:'현대',etc:'기타카드',cash:'현금',acct:'계좌'};
 const CATS=['식비','유흥비','카페','배달','장보기','편의점','주거','생활','교통','주유','쇼핑','건강','문화·여가','여행','구독','통신','경조사','금융','기타'];
 const INCATS=['급여','부수입','환급·이자','기타수입'];
@@ -52,7 +53,13 @@ const LK='gb-web-cache-v1';
 try{const c=JSON.parse(localStorage.getItem(LK)||'null');if(c&&c.docs)S.docs=c.docs}catch(e){}
 let cacheT;const saveCache=()=>{clearTimeout(cacheT);cacheT=setTimeout(()=>{try{localStorage.setItem(LK,JSON.stringify({docs:S.docs}))}catch(e){}},300)};
 const all=k=>Object.entries(S.docs).filter(([id,d])=>d&&d.kind===k).map(([id,d])=>({...d,id}));
-function settings(){const s=S.docs.settings||{};const cards={};for(const c of CARDS)cards[c.id]={name:c.name,pay:'',goal:'',active:c.card&&c.id!=='hyundai'&&c.id!=='etc',...(s.cards||{})[c.id]};
+let extraSig='';
+function syncCards(s){const ex=Array.isArray(s.extraCards)?s.extraCards:[];const sig=JSON.stringify(ex);if(sig===extraSig)return;extraSig=sig;
+ const reEsc=v=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ const custom=ex.filter(c=>c&&c.id&&c.name).map(c=>{const kw=String(c.kw||c.name.split(/[\s-]+/)[0]||'').trim();SHORT[c.id]=c.name;
+  return{id:c.id,name:c.name,re:kw?new RegExp(reEsc(kw),'i'):/$^/,card:1,custom:1}});
+ const i=BASE_CARDS.findIndex(c=>c.id==='etc');CARDS=[...BASE_CARDS.slice(0,i),...custom,...BASE_CARDS.slice(i)]}
+function settings(){const s=S.docs.settings||{};syncCards(s);const cards={};for(const c of CARDS)cards[c.id]={name:c.name,pay:'',goal:'',active:c.card&&c.id!=='hyundai'&&c.id!=='etc',...(c.custom?{name:c.name}:{}),...(s.cards||{})[c.id]};
  if(!cards.woori.name||cards.woori.name==='우리 생활쇼핑')cards.woori.name='우리 - 카드의정석2';
  const users=(s.users&&s.users.length?s.users:['공동','남편','아내']);return{budget:+s.budget||0,def:s.def||'hana',cards,users,name:s.name||'우리 집',catBudget:s.catBudget||{},mixed:Array.isArray(s.mixed)?s.mixed:['쿠팡']}}
 
@@ -203,7 +210,7 @@ function txRow(x,M){const t=typ(x),c=catOf(x),st=settings();const d=pd(x.d);
  const sub=[pick?`<select class="pick" data-pick="${esc(x.id)}" aria-label="분류 선택"><option value="" selected disabled>분류 선택</option>${CATS.map(o=>`<option>${o}</option>`).join('')}</select>`:mix?`<select class="pick" data-pick="${esc(x.id)}" aria-label="분류 바꾸기">${CATS.map(o=>`<option${o===c?' selected':''}>${o}</option>`).join('')}</select>`:esc(M&&M.fxTx.has(x.id)?'고정비':c||'수입'),
   st.users.length>1?esc(x.who||st.users[0]):'',(d.getMonth()+1)+'/'+d.getDate()+(x.t?' '+esc(x.t):'')].filter(Boolean).join(' · ');
  const amtTxt=t==='in'?`<span class="in">+${won(x.amt)}</span>`:t==='move'?`<span style="color:var(--blue)">⇄ ${won(x.amt)}</span>`:`<span class="${x.amt<0?'in':'out'}">${x.amt<0?'+':'−'}${won(Math.abs(net(x)))}</span>`;
- return`<div class="row" role="button" tabindex="0" data-open="${esc(x.id)}">${badge(c,t)}<div><div class="m">${esc(x.m)}</div><div class="s">${sub}${x.memo?`<span>· ${esc(x.memo)}</span>`:''}${x.back?`<span class="chip g">엔빵${x.n?' '+x.n+'명':''}</span>`:''}</div></div><div class="a num">${amtTxt}<small>${esc((SHORT[x.card]||'')+(CARDS.find(c=>c.id===x.card)?.card&&x.card!=='etc'?'카드':''))}${x.back?' · 결제 '+won(x.amt):''}</small></div></div>`}
+ return`<div class="row" role="button" tabindex="0" data-open="${esc(x.id)}">${badge(c,t)}<div><div class="m">${esc(x.m)}</div><div class="s">${sub}${x.memo?`<span>· ${esc(x.memo)}</span>`:''}${x.back?`<span class="chip g">엔빵${x.n?' '+x.n+'명':''}</span>`:''}</div></div><div class="a num">${amtTxt}<small>${esc((SHORT[x.card]||'')+((k=>k&&k.card&&!k.custom&&x.card!=='etc')(CARDS.find(c=>c.id===x.card))?'카드':''))}${x.back?' · 결제 '+won(x.amt):''}</small></div></div>`}
 
 // ---------- render ----------
 let filt='all',editCB=false,renderT=null;
@@ -274,12 +281,12 @@ function render(){
  const bc={};for(const a of A)bc[a.cat]=(bc[a.cat]||0)+a.amt;const be=Object.entries(bc).sort((x,y)=>y[1]-x[1]),bm=Math.max(1,...be.map(x=>x[1]));
  $('#asCats').innerHTML=be.length?be.map(([c,v])=>{const i=ASCAT[c]||['📦','#bdb7a8'];return`<div class="cat"><span class="badge" style="background:color-mix(in srgb,${i[1]} 22%,transparent)">${i[0]}</span><span style="font-weight:700">${esc(c)}</span><b class="num${ASCAT[c]&&ASCAT[c][2]?' out':''}">${won(v)}원</b><span class="t"><i style="width:${v/bm*100}%;background:${i[1]}"></i></span></div>`}).join(''):'<div class="note">항목을 추가하면 분류별로 모아 보여 줘요.</div>';
  if(!$('#asForm').contains(document.activeElement)){$('#asCat').innerHTML=Object.keys(ASCAT).map(c=>`<option>${c}</option>`).join('');$('#asOwner').innerHTML=owners.map(o=>`<option>${esc(o)}</option>`).join('')}
- const co=sel=>CARDS.map(c=>`<option value="${c.id}"${c.id===sel?' selected':''}>${esc(st.cards[c.id].name||c.name)}</option>`).join('');
+ const co=sel=>CARDS.map(c=>`<option value="${c.id}"${c.id===sel?' selected':''}>${esc(st.cards[c.id].name||c.name)}</option>`).join('')+'<option value="__add">＋ 카드 추가…</option>';
  for(const [id,v] of [['#fxCard','woori'],['#impCard',$('#impCard').value||'woori']])if(document.activeElement!==$(id))$(id).innerHTML=co(v);
  if(document.activeElement!==$('#fxCat'))$('#fxCat').innerHTML=CATS.map(c=>`<option${c==='주거'?' selected':''}>${c}</option>`).join('');
  if(!$('#v-setup').contains(document.activeElement)){
   $('#sName').value=st.name;$('#sBudget').value=st.budget||'';$('#sUsers').value=st.users.join(', ');$('#sMixed').value=st.mixed.join(', ');$('#sDef').innerHTML=co(st.def);
-  $('#sCards').innerHTML=CARDS.filter(c=>c.card).map(c=>{const cf=st.cards[c.id];return`<div class="setcard" data-card="${c.id}"><label>이름<input data-f="name" value="${esc(cf.name)}"></label><label>결제일<input data-f="pay" inputmode="numeric" value="${esc(cf.pay)}" placeholder="14"></label><label>실적 목표<input data-f="goal" inputmode="numeric" value="${esc(cf.goal)}" placeholder="300000"></label><label class="chk"><input type="checkbox" data-f="active"${cf.active?' checked':''}>표시</label></div>`}).join('')}
+  $('#sCards').innerHTML=CARDS.filter(c=>c.card).map(c=>{const cf=st.cards[c.id];return`<div class="setcard" data-card="${c.id}"><label>이름<input data-f="name" value="${esc(cf.name)}"></label><label>결제일<input data-f="pay" inputmode="numeric" value="${esc(cf.pay)}" placeholder="14"></label><label>실적 목표<input data-f="goal" inputmode="numeric" value="${esc(cf.goal)}" placeholder="300000"></label><label class="chk"><input type="checkbox" data-f="active"${cf.active?' checked':''}>표시</label>${c.custom?`<button type="button" class="link" data-act="carddel" data-card-id="${esc(c.id)}">삭제</button>`:''}</div>`}).join('')+`<button type="button" data-act="cardadd" style="width:100%;margin-top:8px">＋ 카드 추가</button>`}
  if(HH){$('#hhCode').textContent=HH.code;$('#cTok').textContent=HH.sms_token}
 }
 
@@ -304,7 +311,7 @@ function setType(t){eType=t;$$('#eType button').forEach(b=>b.setAttribute('aria-
 function openEntry(id){const st=settings();editId=id||null;const x=id?S.docs[id]:null;
  $('#eT').textContent=x?'거래 수정':'새로운 거래';$('#eDel').hidden=!x;$('#eMsg').textContent='';
  $('#eWho').innerHTML=st.users.map(u=>`<option${u===(x?.who||st.users[0])?' selected':''}>${esc(u)}</option>`).join('');
- $('#eCard').innerHTML=CARDS.map(c=>`<option value="${c.id}"${c.id===(x?.card||st.def)?' selected':''}>${esc(st.cards[c.id].name||c.name)}</option>`).join('');
+ $('#eCard').innerHTML=CARDS.map(c=>`<option value="${c.id}"${c.id===(x?.card||st.def)?' selected':''}>${esc(st.cards[c.id].name||c.name)}</option>`).join('')+'<option value="__add">＋ 카드 추가…</option>';
  $('#eCat').innerHTML='';setType(x?typ(x):'out');$('#eCat').value=x?catOf(x)==='이체'?'':catOf(x):'';
  $('#eAmt').value=x?x.amt:'';$('#eMemo').value=x?.memo||'';$('#eM').value=x?x.m:'';$('#eD').value=x?x.d:ymd(today());
  $('#eNat').value=x?.nature||'var';$('#eNeed').value=x?needOf(x):'필수';$('#eN').value=x?.n||'';$('#eBack').value=x?.back||'';$('#eSplit').open=!!x?.back;
@@ -335,7 +342,18 @@ $('#qf').addEventListener('submit',async e=>{e.preventDefault();const v=$('#q').
  else flash(`${r.n}건 추가${r.skip?' · 이미 있는 '+r.skip+'건 건너뜀':''}${r.bad?' · 못 읽은 '+r.bad+'건':''}`);render()});
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#qf').requestSubmit()}});
 $('#search').addEventListener('input',()=>render());
+async function addCard(sel){const name=(prompt('추가할 카드 이름을 적어 주세요 (예: 신한 딥드림)')||'').trim().slice(0,30);
+ if(!name){if(sel)sel.value=sel.dataset.prev||settings().def;return null}
+ const kw=(prompt('결제 문자에서 이 카드를 알아볼 단어 (예: 신한). 비우면 이름의 첫 단어를 써요',name.split(/[\s-]+/)[0])||'').trim().slice(0,20);
+ const cur=S.docs.settings||{kind:'settings'};const id='c_'+Date.now().toString(36);
+ const extra=[...(Array.isArray(cur.extraCards)?cur.extraCards:[]),{id,name,kw}];
+ put('settings',{...cur,kind:'settings',extraCards:extra,cards:{...(cur.cards||{}),[id]:{name,pay:'',goal:'',active:true}}});settings();document.activeElement?.blur();
+ if(sel){const keep=sel.id;render();const s2=$('#'+keep);if(keep==='eCard'){openEntryCardRefresh(id)}else if(s2)s2.value=id}
+ else render();flash(`${name} 카드를 추가했어요`);return id}
+function openEntryCardRefresh(id){const st=settings();$('#eCard').innerHTML=CARDS.map(c=>`<option value="${c.id}"${c.id===id?' selected':''}>${esc(st.cards[c.id].name||c.name)}</option>`).join('')+'<option value="__add">＋ 카드 추가…</option>'}
+document.addEventListener('focusin',e=>{if(e.target.tagName==='SELECT')e.target.dataset.prev=e.target.value});
 document.addEventListener('change',e=>{const el=e.target;
+ if(el.tagName==='SELECT'&&el.value==='__add'){addCard(el);return}
  if(el.dataset.pick){const x=S.docs[el.dataset.pick];if(!x||!el.value)return;put(el.dataset.pick,{...x,cat:el.value,catSet:1});const mixd=isMixed(x.m);const n=learn(x.m,el.value,el.dataset.pick);el.blur();flash(mixd?`${x.m} → ${el.value} · 이 건만 바꿨어요`:`${x.m} → ${el.value}${n?' · 같은 가게 '+n+'건도 바꿨어요':''}. 다음부터 자동으로 들어가요`);render()}
  if(el.hasAttribute('data-asamt')){const id=el.closest('.r').dataset.id,a=S.docs[id];const v=+el.value.replace(/\D/g,'');if(a&&v>=0){put(id,{...a,amt:v});el.blur();render()}}});
 document.addEventListener('click',e=>{
@@ -348,6 +366,10 @@ document.addEventListener('click',e=>{
  const nf=e.target.closest('[data-f="need"]');if(nf){filt='need'}
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
  if(a==='new')openEntry();
+ if(a==='cardadd')addCard(null);
+ if(a==='carddel'){const id=b.dataset.cardId;const cur=S.docs.settings||{};const nm=(cur.extraCards||[]).find(c=>c.id===id)?.name||'';
+  if(!confirm(`${nm} 카드를 목록에서 뺄까요? 이미 적힌 내역은 그대로 남아요.`))return;
+  put('settings',{...cur,kind:'settings',extraCards:(cur.extraCards||[]).filter(c=>c.id!==id),def:cur.def===id?'hana':cur.def});render()}
  if(a==='fxdel'){del(b.closest('.r').dataset.id);render()}
  if(a==='fxpaid'){const id=b.closest('.r').dataset.id,fx=S.docs[id];if(!fx)return;const k=view.y+'-'+pad(view.m+1),p={...(fx.paid||{})};if(p[k])delete p[k];else p[k]=true;put(id,{...fx,paid:p});render()}
  if(a==='asdel'){del(b.closest('.r').dataset.id);render()}});
