@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>나만의 가계부</title>
+<meta name="theme-color" content="#4f6f52">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="가계부">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="auth" id="auth" hidden>
+ <div class="card">
+  <div class="brand"><span class="logo"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="3" y="7" width="20" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 11h20" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="16" r="1.6" fill="currentColor"/></svg></span><span>나만의 가계부<small>로그인하면 어느 기기에서나 같은 가계부가 보여요</small></span></div>
+  <div id="cfgMissing" class="err" hidden>아직 서버 주소가 설정되지 않았어요. config.js에 Supabase 주소와 키를 넣어 주세요.</div>
+  <form id="loginForm" style="display:grid;gap:12px">
+   <label>이메일<input id="lEmail" type="email" autocomplete="username" required></label>
+   <label>비밀번호 (6자 이상)<input id="lPw" type="password" autocomplete="current-password" minlength="6" required></label>
+   <button class="pri" type="submit" id="lIn">로그인</button>
+   <button type="button" id="lUp">처음이에요 · 가입하기</button>
+  </form>
+  <div class="err" id="lErr" role="alert"></div>
+  <div class="msg" id="lMsg" role="status"></div>
+ </div>
+</div>
+
+<div class="app" id="app" hidden>
+<aside class="side">
+ <div class="brand"><span class="logo"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="3" y="7" width="20" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 11h20" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="16" r="1.6" fill="currentColor"/></svg></span><span>나만의 가계부<small id="hhName">우리 집</small></span></div>
+ <nav id="snav">
+  <a href="#home"><span class="ico">⌂</span>홈</a><a href="#list"><span class="ico">☷</span>내역</a>
+  <a href="#add" class="add"><span class="ico">＋</span>입력</a>
+  <a href="#stats"><span class="ico">▥</span>분석</a><a href="#cards"><span class="ico">▭</span>카드·고정비</a><a href="#assets"><span class="ico">◉</span>자산</a><a href="#setup"><span class="ico">⚙</span>설정·단축어</a>
+ </nav>
+ <div class="foot" id="sideSync">연결 중…</div>
+</aside>
+
+<main>
+ <div class="head"><div><div class="eyebrow" id="eyebrow">우리 둘의 살림</div><h1 id="title">이번 달 가계부</h1></div><a href="#setup"><button class="round" aria-label="설정" tabindex="-1">⚙</button></a></div>
+ <div class="mbar" id="mbar"><button id="prev" aria-label="이전 달">‹</button><strong id="mlabel"></strong><button id="next" aria-label="다음 달">›</button><span class="sync" id="sync">연결 중…</span></div>
+
+ <!-- HOME -->
+ <section id="v-home" class="grid">
+  <div class="card hero">
+   <div class="lab" id="remLab">이번 달 남은 예산</div>
+   <div class="big num" id="big">—</div>
+   <div class="prog" id="prog"><i></i></div>
+   <div class="pl"><span id="used"></span><span id="pct"></span></div>
+   <div class="minis"><div class="mini"><span>수입</span><b class="num in" id="inc">0</b></div><div class="mini"><span>지출</span><b class="num out" id="exp">0</b></div></div>
+  </div>
+  <div class="card">
+   <h2>이번 달 저축률</h2>
+   <div class="rate num" id="rate">—</div>
+   <div class="note">수입에서 지출을 빼고 남은 비율</div>
+   <div class="kv"><span>가계 잉여금</span><span class="num" id="surplus">0원</span></div>
+   <div class="kv" style="margin-top:10px;border:0;padding-top:0"><span>하루에 쓸 수 있는 돈</span><span class="num" id="perday">—</span></div>
+  </div>
+  <div class="card quick full">
+   <div class="ch"><h2>빠른 입력</h2><button class="link" id="openAdd">자세히 입력</button></div>
+   <form id="qf"><textarea id="q" rows="1" placeholder="스타벅스 5600 하나 · 문자 붙여넣기도 돼요" aria-label="한 줄 입력"></textarea><button class="pri" type="submit">추가</button></form>
+   <div class="qbtn"><button id="impBtn" type="button">파일 가져오기</button></div>
+   <div class="hint">예: 점심 9천 · 어제 택시 12000 우리 · 선물 80000 4명 · 떡볶이 12000 현금 · 월급 3200000 수입</div>
+   <div class="msg" id="msg" role="status"></div>
+   <div class="need" id="needH" hidden></div>
+  </div>
+  <div class="card">
+   <div class="ch"><h2>어디에 썼나요?</h2><a class="link" href="#stats"><button class="link" tabindex="-1">분석 보기</button></a></div>
+   <div id="homeDonut"></div>
+  </div>
+  <div class="card">
+   <div class="ch"><h2>최근 거래</h2><a href="#list"><button class="link" tabindex="-1">전체 보기</button></a></div>
+   <div id="recent"></div>
+   <button class="pri" style="width:100%;margin-top:12px" data-act="new">＋ 거래 기록하기</button>
+  </div>
+  <div class="card full">
+   <div class="ch"><h2>다가오는 결제</h2><a href="#cards"><button class="link" tabindex="-1">카드·고정비</button></a></div>
+   <div id="upcoming"></div>
+  </div>
+ </section>
+
+ <!-- LIST -->
+ <section id="v-list" hidden>
+  <div class="card">
+   <div class="filters" id="filters"></div>
+   <input id="search" type="search" placeholder="가게 이름·메모 검색" aria-label="검색" style="margin-bottom:6px">
+   <div id="txs"></div>
+  </div>
+ </section>
+
+ <!-- STATS -->
+ <section id="v-stats" class="grid" hidden>
+  <div class="card full">
+   <h2>최근 6개월 수입·지출</h2>
+   <div class="leg" style="display:flex;gap:16px;margin-top:8px"><span><i class="dot" style="background:var(--g)"></i>수입</span><span><i class="dot" style="background:var(--red)"></i>지출</span></div>
+   <div class="bars6" id="bars6"></div>
+   <div class="kv"><span>이번 달 잉여금</span><span class="num" id="s_surplus"></span></div>
+  </div>
+  <div class="card"><h2 style="margin-bottom:14px">카테고리별 지출</h2><div id="statDonut"></div></div>
+  <div class="card"><div class="ch"><h2>예산 대비 실적</h2><button class="link" id="editCB">예산 수정</button></div><div id="catBud"></div></div>
+  <div class="card"><h2>소비 성격</h2><div id="nature"></div></div>
+  <div class="card"><h2>누가 썼나요?</h2><div id="who"></div></div>
+ </section>
+
+ <!-- CARDS -->
+ <section id="v-cards" hidden>
+  <div class="cards" id="cardTiles"></div>
+  <p class="note">카드 사용액은 1일~말일 합계예요. 엔빵으로 돌려받은 돈과 상관없이 긁은 금액 그대로라 전월실적·결제 대금과 맞아요. 결제일과 실적 목표는 설정에서 바꿔요.</p>
+  <div class="grid" style="margin-top:16px">
+   <div class="card"><h2 style="margin-bottom:12px">고정비 달력</h2><div class="cal" id="cal"></div><p class="note">초록은 낸 것, 빨강은 날짜가 지났는데 아직 내역이 없어요.</p></div>
+   <div class="card"><h2 id="fixTitle">고정비</h2><div class="fl" id="fixList"></div>
+    <form class="form" id="fixForm">
+     <label>이름<input id="fxName" required placeholder="월세"></label>
+     <label>금액<input id="fxAmt" inputmode="numeric" required placeholder="550000"></label>
+     <label>매월 며칠<input id="fxDay" inputmode="numeric" required placeholder="25"></label>
+     <label>결제 수단<select id="fxCard"></select></label>
+     <label>분류<select id="fxCat"></select></label>
+     <label>내역에서 찾을 단어<input id="fxKw" placeholder="비우면 이름으로"></label>
+     <button class="pri" type="submit">고정비 추가</button>
+    </form>
+   </div>
+  </div>
+ </section>
+
+ <!-- ASSETS -->
+ <section id="v-assets" class="grid" hidden>
+  <div class="card hero">
+   <div class="lab">우리의 순자산 (합계)</div><div class="big num" id="nw">0원</div>
+   <p class="note" id="nwChg" style="margin:0"></p>
+   <div class="minis"><div class="mini"><span>총자산</span><b class="num in" id="ta">0</b></div><div class="mini"><span>총부채</span><b class="num out" id="td">0</b></div></div>
+  </div>
+  <div class="card"><div class="ch"><h2>순자산 추이</h2><button class="link" id="snap">이번 달 기록</button></div><div class="bars6" id="nwBars"></div><p class="note">‘이번 달 기록’을 누르면 지금 금액이 이 달 기록으로 남아요.</p></div>
+  <div class="full owners" id="owners"></div>
+  <div class="card"><h2 style="margin-bottom:10px">분류별 합계</h2><div id="asCats"></div></div>
+  <div class="card as"><div class="ch"><h2>항목 추가</h2></div>
+   <form class="form" id="asForm" style="margin-top:0">
+    <label>분류<select id="asCat"></select></label>
+    <label>누구 것<select id="asOwner"></select></label>
+    <label>금액<input id="asAmt" inputmode="numeric" required placeholder="36000000"></label>
+    <label>이름 (선택)<input id="asName" placeholder="예: 토스증권, 키움"></label>
+    <button class="pri" type="submit">항목 추가</button>
+   </form>
+   <p class="note">목록의 금액 칸을 눌러 바로 고칠 수 있어요. 계좌 잔액과 자동으로 연결되지는 않아요.</p>
+  </div>
+ </section>
+
+ <!-- SETUP -->
+ <section id="v-setup" class="grid" hidden>
+  <div class="card" style="display:grid;gap:12px;align-content:start">
+   <h2>설정</h2>
+   <label>가계부 이름<input id="sName" placeholder="우리 집"></label>
+   <label>월 예산 (한 달에 쓸 돈)<input id="sBudget" inputmode="numeric"></label>
+   <label>사용자 (쉼표로 구분, 첫 번째가 기본)<input id="sUsers" placeholder="공동, 남편, 아내"></label>
+   <label>한 줄 입력 기본 결제수단<select id="sDef"></select></label>
+   <h3>카드</h3><div id="sCards"></div>
+   <button class="pri" id="sSave">설정 저장</button>
+   <h3>백업</h3><p class="note" style="margin:0">모든 기록을 글자로 복사해요. 예전 가계부(아티팩트)에서 복사한 백업도 아래에 붙여 넣으면 옮겨져요.</p>
+   <button id="backup">백업 복사</button>
+   <button id="restoreBtn">백업 붙여넣어 가져오기</button>
+  </div>
+  <div style="display:grid;gap:16px;align-content:start">
+   <div class="card" style="display:grid;gap:10px">
+    <h2>배우자와 같이 쓰기</h2>
+    <p class="note" style="margin:0">배우자가 이 주소에서 가입한 뒤 아래 코드를 넣으면 같은 가계부를 봐요.</p>
+    <div class="big-code" id="hhCode">—</div>
+    <form id="joinForm" class="copy"><input id="joinCode" placeholder="배우자에게 받은 코드" aria-label="초대 코드" autocapitalize="characters"><button type="submit">들어가기</button></form>
+    <div class="note" id="acct"></div>
+    <button id="logout">로그아웃</button>
+   </div>
+   <div class="card">
+    <h2>아이폰 단축어로 자동 입력</h2>
+    <p>결제 문자가 오면 단축어가 이 가계부로 <b>바로</b> 보내요. 앱을 열면 저절로 들어와 있고, 같은 결제는 두 번 들어가지 않아요. 분류를 알 수 없는 건 <b>분류 선택</b>으로 남아요. 부부 둘 다 같은 방법으로 만들면 돼요.</p>
+    <ol class="steps">
+     <li><b>단축어</b> 앱 → <b>자동화</b> 탭 → <b>+</b> → <b>메시지</b>.</li>
+     <li><b>메시지 포함</b>에 <code>승인</code>. <b>즉시 실행</b>을 고르고 <b>실행 시 알림</b>은 끄기 → <b>다음</b> → <b>새로운 빈 자동화</b>.</li>
+     <li><b>URL 내용 가져오기</b> 동작을 추가하고 URL에 아래 주소를 붙여 넣어요.<div class="copy"><code id="cUrl"></code><button data-copy="cUrl">복사</button></div></li>
+     <li>동작을 펼쳐서 <b>방법</b>을 <b>POST</b>로. <b>헤더</b> 추가: 키 <code>apikey</code>, 값은 아래 키.<div class="copy"><code id="cKey"></code><button data-copy="cKey">복사</button></div></li>
+     <li><b>요청 본문</b>은 <b>JSON</b>. 필드 두 개를 텍스트로 추가해요. <code>token</code> = 아래 값, <code>body</code> = <b>단축어 입력</b>(눌러서 <b>내용</b>으로).<div class="copy"><code id="cTok"></code><button data-copy="cTok">복사</button></div></li>
+     <li><b>완료</b>. 취소 문자도 받고 싶으면 같은 자동화를 <code>취소</code>로 하나 더 만들어요.</li>
+    </ol>
+    <p class="note">토큰은 이 가계부에 문자를 넣는 열쇠예요. 다른 사람에게 보여 주지 마세요. 새어 나갔다면 <button class="link" id="rotate">토큰 새로 받기</button>를 누르고 단축어의 token 값을 바꿔요.</p>
+    <h3>홈 화면에 앱처럼 두기</h3>
+    <p class="note" style="margin:0">사파리에서 이 주소를 열고 공유 버튼 → <b>홈 화면에 추가</b>. 처음 한 번만 다시 로그인하면 돼요.</p>
+    <h3>문자가 5만 원 이상만 온다면</h3>
+    <p class="note">카드사 앱의 결제 알림(SMS) 설정에서 기준 금액을 0원으로 낮출 수 있어요. 보통 카드당 월 300원 안팎의 유료예요. 주로 쓰는 <b>하나 MG카드</b>만 바꾸고 나머지 카드는 한 달에 한 번 이용내역 엑셀을 <b>파일 가져오기</b>로 넣는 걸 추천해요. 이미 있는 건은 건너뛰어요.</p>
+   </div>
+  </div>
+ </section>
+</main>
+</div>
+
+<nav class="tabbar" id="tnav" hidden>
+ <a href="#home"><span class="ico">⌂</span>홈</a><a href="#list"><span class="ico">☷</span>내역</a><a href="#add" class="add"><span class="ico">＋</span>입력</a><a href="#stats"><span class="ico">▥</span>분석</a><a href="#cards"><span class="ico">▭</span>카드</a><a href="#assets"><span class="ico">◉</span>자산</a>
+</nav>
+
+<!-- entry dialog -->
+<div class="dlg" id="eDlg" role="dialog" aria-modal="true" aria-labelledby="eT"><div>
+ <div class="dh"><h2 id="eT">새로운 거래</h2><button data-close aria-label="닫기">×</button></div>
+ <div class="seg" id="eType"><button data-t="out" aria-pressed="true">지출</button><button data-t="in" aria-pressed="false">수입</button><button data-t="move" aria-pressed="false">이체</button></div>
+ <label>금액 (원)<input id="eAmt" inputmode="numeric" placeholder="0"></label>
+ <label>사용처<input id="eM" placeholder="예: 저녁 외식"></label>
+ <label>메모<input id="eMemo" placeholder="예: 친구 생일 모임"></label>
+ <div class="two"><label id="eCatL">카테고리<select id="eCat"></select></label><label>사용자<select id="eWho"></select></label></div>
+ <div class="two"><label>결제수단 / 출금<select id="eCard"></select></label><label>거래 날짜<input id="eD" type="date"></label></div>
+ <div class="two" id="eOutOnly"><label>지출 성격<select id="eNat"><option value="var">변동비</option><option value="fixed">고정비</option></select></label><label>필요성<select id="eNeed"><option>필수</option><option>선택</option></select></label></div>
+ <details id="eSplit"><summary>엔빵 (나눠 내기)</summary><div class="two" style="margin-top:8px"><label>인원 (나 포함)<input id="eN" inputmode="numeric" placeholder="예: 4"></label><label>돌려받은 돈<input id="eBack" inputmode="numeric" placeholder="인원만 넣으면 자동"></label></div><p class="note">카드 사용액은 그대로, 내 지출에는 내 몫만 잡혀요.</p></details>
+ <div class="msg" id="eMsg"></div>
+ <button class="pri" id="eSave">저장하기</button>
+ <button id="eDel" hidden>삭제</button>
+</div></div>
+
+<div class="dlg" id="impDlg" role="dialog" aria-modal="true" aria-labelledby="impT"><div>
+ <div class="dh"><h2 id="impT">파일 가져오기</h2><button data-close aria-label="닫기">×</button></div>
+ <p class="note" style="margin:0">카드사 이용내역 엑셀(.xlsx, .xls, .csv)이나 예전 단축어의 <code>가계부문자_보관.txt</code>를 고르세요.</p>
+ <label>엑셀이면 어느 카드인가요?<select id="impCard"></select></label>
+ <input type="file" id="file" accept=".txt,.csv,.xlsx,.xls,text/plain">
+ <div class="msg" id="impMsg"></div>
+</div></div>
+
+<div class="dlg" id="resDlg" role="dialog" aria-modal="true" aria-labelledby="resT"><div>
+ <div class="dh"><h2 id="resT">백업 가져오기</h2><button data-close aria-label="닫기">×</button></div>
+ <p class="note" style="margin:0">예전 가계부의 설정 화면에서 <b>백업 복사</b>를 누른 뒤 여기에 붙여 넣으세요. 같은 기록은 덮어써서 두 번 생기지 않아요.</p>
+ <textarea id="resText" rows="6" placeholder='{"settings":{...},"t_...":{...}}'></textarea>
+ <button class="pri" id="resGo">가져오기</button>
+ <div class="msg" id="resMsg"></div>
+</div></div>
+
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
