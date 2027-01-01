@@ -210,9 +210,10 @@ function stats(y,m){
  const k=y+'-'+pad(m+1),last=new Date(y,m+1,0).getDate();
  const tx=all('tx').filter(t=>!t.del&&t.d.startsWith(k)).sort((a,b)=>(b.d+b.t).localeCompare(a.d+a.t)||b.ts-a.ts);
  const outs=tx.filter(t=>typ(t)==='out'),fxTx=new Set();
- const fx=all('fixed').sort((a,b)=>a.day-b.day).map(f=>{const kw=(f.kw||f.name).replace(/\s+/g,'').toUpperCase();
+ const due=f=>{const e=+f.every||1;if(e<=1)return true;const st0=(+f.month||1)-1;return((m-st0)%e+e)%e===0};
+ const fx=all('fixed').filter(due).sort((a,b)=>a.day-b.day).map(f=>{const kw=(f.kw||f.name).replace(/\s+/g,'').toUpperCase();
   const hit=outs.filter(t=>kw&&t.amt>0&&t.m.replace(/\s+/g,'').toUpperCase().includes(kw));hit.forEach(t=>fxTx.add(t.id));
-  const paid=hit.length>0||!!(f.paid||{})[k];return{...f,hit,paid,real:hit.length?hit.reduce((s,t)=>s+net(t),0):f.amt,dd:Math.min(f.day,last)}});
+  const paid=hit.length>0||!!(f.paid||{})[k];return{...f,hit,paid,real:hit.length?hit.reduce((s,t)=>s+net(t),0):(f.amts&&f.amts[k]!=null?+f.amts[k]:f.amt),dd:Math.min(f.day,last)}});
  const fixedTotal=fx.reduce((s,f)=>s+f.real,0);
  const free=outs.filter(t=>!fxTx.has(t.id));
  const spend=free.reduce((s,t)=>s+net(t),0)+fixedTotal;
@@ -222,7 +223,7 @@ function stats(y,m){
  const nat={fixed:fixedTotal,var:0,need:0,opt:0};for(const t of free){if(t.nature==='fixed')nat.fixed+=net(t);else nat.var+=net(t);if(needOf(t)==='필수')nat.need+=net(t);else nat.opt+=net(t)}nat.need+=fixedTotal;
  const sh={joint:0,personal:0},pp={};const addP=(w,k,v)=>{w=w||'미정';pp[w]=pp[w]||{joint:0,personal:0};pp[w][k]+=v};
  for(const t of free){const v=net(t),k=shareOf(t);sh[k]+=v;addP(whoOf(t),k,v)}
- for(const f of fx){const k=f.share||cardShare(f.card)||'joint';sh[k]+=f.real;addP(cardOwner(f.card),k,f.real)}
+ for(const f of fx){const k=f.share||cardShare(f.card)||'joint';sh[k]+=f.real;addP(f.who||cardOwner(f.card),k,f.real)}
  const who=pp;
  const need=outs.filter(t=>!fxTx.has(t.id)&&!catOf(t)&&t.amt>0).length;
  return{k,last,tx,outs,fx,fxTx,spend,income,cats,nat,who,sh,need,fixedTotal}}
@@ -297,8 +298,8 @@ function render(){
  for(let d=1;d<=M.last;d++){const fs=M.fx.filter(f=>f.dd===d),dt=new Date(view.y,view.m,d);cal+=`<div class="c${isCur&&d===t.getDate()?' td':''}"><b>${d}</b>${fs.map(f=>`<span class="f ${f.paid?'paid':dt<t?'late':''}">${esc(f.name)}</span>`).join('')}</div>`}
  $('#cal').innerHTML=cal;$('#fixTitle').textContent='고정비 '+won(M.fixedTotal)+'원';
  const fl=$('#fixList');if(!fl.contains(document.activeElement))fl.innerHTML=M.fx.length?M.fx.map(f=>{const dt=new Date(view.y,view.m,f.dd);
-  return`<div class="r" data-id="${esc(f.id)}"><span class="d">${f.day}일</span><span><b>${esc(f.name)}</b><br><span class="note">${esc(SHORT[f.card]||'')} · ${won(f.real)}원 · <span class="st ${f.paid?'ok':dt<t?'no':''}">${f.paid?'냄':dt<t?'확인 필요':'예정'}</span></span></span><span><button class="link" data-act="fxpaid">${f.paid&&!f.hit.length?'취소':'냄'}</button><button class="link" data-act="fxdel">삭제</button></span></div>`}).join(''):'<div class="empty">월세, 통신비, 보험처럼 매달 나가는 돈을 등록하면 달력에 표시되고 남은 예산에서 미리 빠져요.</div>';
- const people=st.users.filter(u=>u!=='공동');const owners=people.length?[...people,...(st.users.includes('공동')?['공동']:[])]:st.users;
+  return`<div class="r" data-id="${esc(f.id)}"><span class="d">${f.day}일</span><span><b>${esc(f.name)}</b><br><span class="note">${(f.share||cardShare(f.card)||'joint')==='joint'?'<span class="chip joint">공동</span>':'<span class="chip pers">개인</span>'} ${esc(f.who||cardOwner(f.card)||'')} · ${esc((settings().cards[f.card]||{}).name||SHORT[f.card]||'')} · ${won(f.real)}원${(+f.every||1)>1?' · '+(+f.every===12?'1년':f.every+'개월')+'마다':''} · <span class="st ${f.paid?'ok':dt<t?'no':''}">${f.paid?'냄':dt<t?'확인 필요':'예정'}</span></span></span><span><button class="link" data-act="fxpaid">${f.paid&&!f.hit.length?'취소':'냄'}</button><button class="link" data-act="fxedit">수정</button><button class="link" data-act="fxdel">삭제</button></span></div>`}).join(''):'<div class="empty">월세, 통신비, 보험처럼 매달 나가는 돈을 등록하면 달력에 표시되고 남은 예산에서 미리 빠져요.</div>';
+ const ppl=st.users.filter(u=>u!=='공동');const owners=ppl.length?[...ppl,...(st.users.includes('공동')?['공동']:[])]:st.users;
  const A=all('asset').map(a=>({...a,cat:asCanon(a.cat,a.debt),owner:a.owner||(owners.includes('공동')?'공동':owners[0])}));
  const isDebt=a=>ASCAT[a.cat]?ASCAT[a.cat][2]:!!a.debt;
  const sumA=L=>{const ta=L.filter(a=>!isDebt(a)).reduce((s,a)=>s+a.amt,0),td=L.filter(isDebt).reduce((s,a)=>s+a.amt,0);return{ta,td,nw:ta-td}};
@@ -314,8 +315,10 @@ function render(){
  $('#asCats').innerHTML=be.length?be.map(([c,v])=>{const i=ASCAT[c]||['📦','#bdb7a8'];return`<div class="cat"><span class="badge" style="background:color-mix(in srgb,${i[1]} 22%,transparent)">${i[0]}</span><span style="font-weight:700">${esc(c)}</span><b class="num${ASCAT[c]&&ASCAT[c][2]?' out':''}">${won(v)}원</b><span class="t"><i style="width:${v/bm*100}%;background:${i[1]}"></i></span></div>`}).join(''):'<div class="note">항목을 추가하면 분류별로 모아 보여 줘요.</div>';
  if(!$('#asForm').contains(document.activeElement)){$('#asCat').innerHTML=Object.keys(ASCAT).map(c=>`<option>${c}</option>`).join('');$('#asOwner').innerHTML=owners.map(o=>`<option>${esc(o)}</option>`).join('')}
  const co=sel=>payOpts(sel);
- for(const [id,v] of [['#fxCard','woori'],['#impCard',$('#impCard').value||'woori']])if(document.activeElement!==$(id))$(id).innerHTML=co(v);
- if(document.activeElement!==$('#fxCat'))$('#fxCat').innerHTML=CATS.map(c=>`<option${c==='주거'?' selected':''}>${c}</option>`).join('');
+ if(document.activeElement!==$('#impCard'))$('#impCard').innerHTML=co($('#impCard').value||'woori');
+ if(!$('#fixForm').contains(document.activeElement)){const v={c:$('#fxCard').value,k:$('#fxCat').value,w:$('#fxWho').value};const first=!$('#fxCat').options.length;
+  $('#fxCard').innerHTML=payOpts(v.c&&!v.c.startsWith('__')?v.c:'woori');$('#fxCat').innerHTML=CATS.map(c=>`<option${c===(first?'주거':v.k)?' selected':''}>${esc(c)}</option>`).join('');
+  $('#fxWho').innerHTML='<option value="">결제수단 주인</option>'+people().map(u=>`<option${u===v.w?' selected':''}>${esc(u)}</option>`).join('')}
  if(!$('#v-setup').contains(document.activeElement)){
   $('#sName').value=st.name;$('#sBudget').value=st.budget||'';$('#sUsers').value=st.users.join(', ');$('#sMixed').value=st.mixed.join(', ');$('#sDef').innerHTML=co(st.def);
   }
@@ -412,7 +415,8 @@ document.addEventListener('click',e=>{
  if(a==='carddel'){const id=b.dataset.cardId;const cur=S.docs.settings||{};const nm=(cur.extraCards||[]).find(c=>c.id===id)?.name||'';
   if(!confirm(`${nm}을(를) 결제수단에서 뺄까요? 이미 적힌 내역은 그대로 남아요.`))return;
   put('settings',{...cur,kind:'settings',extraCards:(cur.extraCards||[]).filter(c=>c.id!==id),def:cur.def===id?'hana':cur.def});render()}
- if(a==='fxdel'){del(b.closest('.r').dataset.id);render()}
+ if(a==='fxdel'){const id=b.closest('.r').dataset.id;const f=S.docs[id];if(f&&!confirm(`${f.name} 고정비를 지울까요?`))return;del(id);render()}
+ if(a==='fxedit')editFixed(b.closest('.r').dataset.id);
  if(a==='fxpaid'){const id=b.closest('.r').dataset.id,fx=S.docs[id];if(!fx)return;const k=view.y+'-'+pad(view.m+1),p={...(fx.paid||{})};if(p[k])delete p[k];else p[k]=true;put(id,{...fx,paid:p});render()}
  if(a==='asdel'){del(b.closest('.r').dataset.id);render()}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open]')){e.preventDefault();openEntry(e.target.dataset.open)}if(e.key==='Escape')$$('.dlg.on').forEach(d=>d.classList.remove('on'))});
@@ -427,10 +431,28 @@ $('#restoreBtn').onclick=()=>{$('#resMsg').textContent='';$('#resDlg').classList
 $('#resGo').onclick=async()=>{const m=$('#resMsg');let o;try{o=JSON.parse($('#resText').value.trim())}catch(e){m.textContent='백업 글자를 알아보지 못했어요. 처음부터 끝까지 그대로 붙여 넣어 주세요';return}
  if(!o||typeof o!=='object'||Array.isArray(o)){m.textContent='백업 형식이 아니에요';return}
  if(o.docs&&typeof o.docs==='object')o=o.docs;
- let n=0,last;for(const [id,d] of Object.entries(o)){if(!d||typeof d!=='object'||!d.kind||typeof id!=='string'||id.length>80)continue;last=put(id,d);n++}
+ let n=0,last;for(const [id,d] of Object.entries(o)){if(!d||typeof d!=='object'||!d.kind||typeof id!=='string'||id.length>80)continue;
+  if(id==='settings'&&S.docs.settings){const cur=S.docs.settings;const ex=[...(cur.extraCards||[])];for(const c of (d.extraCards||[]))if(c&&c.id&&!ex.some(x=>x.id===c.id))ex.push(c);
+   const cards={...(cur.cards||{})};for(const [k,v] of Object.entries(d.cards||{}))cards[k]={...(cards[k]||{}),...v};
+   const merged={...d,...cur,kind:'settings',extraCards:ex,cards};last=put(id,merged);n++;continue}
+  last=put(id,d);n++}
  m.textContent='옮기는 중…';await last;m.textContent=`${n}개 기록을 가져왔어요`;$('#resText').value='';render()};
+let fxEditId=null;
+function fillFixedSelects(f){const st=settings();$('#fxCard').innerHTML=payOpts(f?f.card:'woori');$('#fxCat').innerHTML=CATS.map(c=>`<option${c===(f?canon(f.cat):'주거')?' selected':''}>${esc(c)}</option>`).join('');
+ $('#fxWho').innerHTML='<option value="">결제수단 주인</option>'+people().map(u=>`<option${f&&f.who===u?' selected':''}>${esc(u)}</option>`).join('');
+ $('#fxShare').value=f&&f.share?f.share:'';$('#fxEvery').value=String(f?(+f.every||1):1);$('#fxMonth').value=String(f&&f.month?f.month:today().getMonth()+1);$('#fxMonthL').hidden=$('#fxEvery').value==='1'}
+function editFixed(id){const f=S.docs[id];if(!f)return;fxEditId=id;fillFixedSelects(f);
+ $('#fxName').value=f.name||'';$('#fxAmt').value=f.amt||'';$('#fxDay').value=f.day||'';$('#fxKw').value=f.kw||'';
+ $('#fxSubmit').textContent='고정비 수정 저장';$('#fxCancel').hidden=false;$('#fixForm').scrollIntoView({behavior:'smooth',block:'center'});$('#fxAmt').focus()}
+function resetFixedForm(){fxEditId=null;$('#fixForm').reset();$('#fxSubmit').textContent='고정비 추가';$('#fxCancel').hidden=true;fillFixedSelects(null)}
+$('#fxEvery').addEventListener('change',()=>{$('#fxMonthL').hidden=$('#fxEvery').value==='1'});
+$('#fxCancel').onclick=()=>{resetFixedForm();document.activeElement?.blur();render()};
 $('#fixForm').addEventListener('submit',e=>{e.preventDefault();const amt=+$('#fxAmt').value.replace(/\D/g,''),day=+$('#fxDay').value.replace(/\D/g,'');
- if(!amt||day<1||day>31)return;put('f_'+Date.now().toString(36),{kind:'fixed',name:$('#fxName').value.trim(),amt,day,card:$('#fxCard').value,cat:$('#fxCat').value,kw:$('#fxKw').value.trim()});e.target.reset();document.activeElement?.blur();render()});
+ if(!amt||day<1||day>31){flash('금액과 날짜(1~31)를 넣어 주세요');return}
+ const card=$('#fxCard').value;if(card.startsWith('__'))return;const every=+$('#fxEvery').value||1;
+ const data={kind:'fixed',name:$('#fxName').value.trim(),amt,day,card,cat:$('#fxCat').value,kw:$('#fxKw').value.trim(),who:$('#fxWho').value,share:$('#fxShare').value,every,month:every>1?+$('#fxMonth').value||1:0};
+ const id=fxEditId||'f_'+Date.now().toString(36);const old=fxEditId?S.docs[fxEditId]:null;put(id,{...(old||{}),...data});
+ flash(old?`${data.name} 고정비를 고쳤어요`:`${data.name} 고정비를 추가했어요`);resetFixedForm();document.activeElement?.blur();render()});
 $('#asForm').addEventListener('submit',e=>{e.preventDefault();const amt=+$('#asAmt').value.replace(/\D/g,'');if(!amt)return;const cat=$('#asCat').value;
  put('a_'+Date.now().toString(36),{kind:'asset',cat,owner:$('#asOwner').value,name:$('#asName').value.trim()||cat,amt,debt:!!(ASCAT[cat]&&ASCAT[cat][2])});$('#asAmt').value='';$('#asName').value='';document.activeElement?.blur();render()});
 $('#snap').onclick=()=>{const A=all('asset');const v=A.reduce((s,a)=>s+((ASCAT[a.cat]?ASCAT[a.cat][2]:a.debt)?-a.amt:a.amt),0);put('nw_'+ymd(today()).slice(0,7),{kind:'nw',v});flash('이번 달 순자산을 기록했어요');render()};

@@ -122,11 +122,16 @@
     <form class="form" id="fixForm">
      <label>이름<input id="fxName" required placeholder="월세"></label>
      <label>금액<input id="fxAmt" inputmode="numeric" required placeholder="550000"></label>
-     <label>매월 며칠<input id="fxDay" inputmode="numeric" required placeholder="25"></label>
+     <label>며칠에 나가나요<input id="fxDay" inputmode="numeric" required placeholder="25"></label>
      <label>결제 수단<select id="fxCard"></select></label>
      <label>분류<select id="fxCat"></select></label>
+     <label>누가 내나요<select id="fxWho"></select></label>
+     <label>공동 / 개인<select id="fxShare"><option value="">결제수단 기본값</option><option value="joint">공동</option><option value="personal">개인</option></select></label>
+     <label>주기<select id="fxEvery"><option value="1">매월</option><option value="2">2개월마다</option><option value="3">3개월마다</option><option value="6">6개월마다</option><option value="12">1년마다</option></select></label>
+     <label id="fxMonthL" hidden>처음 나가는 달<select id="fxMonth"><option value="1">1월</option><option value="2">2월</option><option value="3">3월</option><option value="4">4월</option><option value="5">5월</option><option value="6">6월</option><option value="7">7월</option><option value="8">8월</option><option value="9">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option></select></label>
      <label>내역에서 찾을 단어<input id="fxKw" placeholder="비우면 이름으로"></label>
-     <button class="pri" type="submit">고정비 추가</button>
+     <button class="pri" type="submit" id="fxSubmit">고정비 추가</button>
+     <button type="button" id="fxCancel" hidden>취소</button>
     </form>
    </div>
   </div>
