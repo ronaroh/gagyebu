@@ -39,7 +39,7 @@
  <nav id="snav">
   <a href="#home"><span class="ico">⌂</span>홈</a><a href="#list"><span class="ico">☷</span>내역</a>
   <a href="#add" class="add"><span class="ico">＋</span>입력</a>
-  <a href="#stats"><span class="ico">▥</span>분석</a><a href="#cards"><span class="ico">▭</span>카드·고정비</a><a href="#assets"><span class="ico">◉</span>자산</a><a href="#setup"><span class="ico">⚙</span>설정·단축어</a>
+  <a href="#stats"><span class="ico">▥</span>분석</a><a href="#cards"><span class="ico">▭</span>카드·고정비</a><a href="#assets"><span class="ico">◉</span>자산</a><a href="#manage"><span class="ico">☰</span>카테고리 관리</a><a href="#setup"><span class="ico">⚙</span>설정·단축어</a>
  </nav>
  <div class="foot" id="sideSync">연결 중…</div>
 </aside>
@@ -152,6 +152,18 @@
   </div>
  </section>
 
+ <!-- MANAGE -->
+ <section id="v-manage" class="grid" hidden>
+  <div class="card full"><div class="ch"><h2>지출 카테고리</h2><button class="link" data-act="catadd" data-k="out">＋ 추가</button></div>
+   <p class="note" style="margin:0 0 6px">이름을 바꾸면 예전 기록도 같이 바뀌어요. 지우면 그 기록은 ‘분류 필요’로 남아요. <b>필수</b>는 소비 성격 분석에 쓰여요.</p>
+   <div id="mgOut"></div></div>
+  <div class="card full"><div class="ch"><h2>결제수단</h2><span><button class="link" data-act="cardadd">＋ 카드</button><button class="link" data-act="acctadd">＋ 계좌</button></span></div>
+   <p class="note" style="margin:0 0 6px">계좌이체를 어느 계좌에서 했는지 나누려면 <b>＋ 계좌</b>로 통장을 추가하세요. <b>카드 탭</b>은 카드 화면에 보일지, <b>입력 목록</b>은 거래 입력할 때 고를 수 있을지예요.</p>
+   <div id="mgPay"></div></div>
+  <div class="card"><div class="ch"><h2>수입 카테고리</h2><button class="link" data-act="catadd" data-k="in">＋ 추가</button></div><div id="mgIn"></div></div>
+  <div class="card"><div class="ch"><h2>자산 분류</h2><button class="link" data-act="catadd" data-k="as">＋ 추가</button></div><div id="mgAs"></div></div>
+ </section>
+
  <!-- SETUP -->
  <section id="v-setup" class="grid" hidden>
   <div class="card" style="display:grid;gap:12px;align-content:start">
@@ -162,7 +174,7 @@
    <label>건마다 따로 분류할 가게 (쉼표로 구분)<input id="sMixed" placeholder="쿠팡"></label>
    <p class="note" style="margin:-6px 0 0">여기 적은 가게는 한 건을 바꿔도 다른 건이 같이 바뀌지 않고, 처음엔 <b>생활</b>로 들어가요.</p>
    <label>한 줄 입력 기본 결제수단<select id="sDef"></select></label>
-   <h3>카드</h3><div id="sCards"></div>
+   <a href="#manage"><button type="button" style="width:100%" tabindex="-1">카테고리·결제수단·자산 분류 관리</button></a>
    <button class="pri" id="sSave">설정 저장</button>
    <h3>백업</h3><p class="note" style="margin:0">모든 기록을 글자로 복사해요. 예전 가계부(아티팩트)에서 복사한 백업도 아래에 붙여 넣으면 옮겨져요.</p>
    <button id="backup">백업 복사</button>

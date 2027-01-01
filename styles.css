@@ -140,6 +140,14 @@ summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--g);min-height:
 .copy code{padding:8px 10px;display:block;font-size:13px}
 .copy button{min-height:36px;font-size:13px}
 .big-code{font-size:28px;font-weight:800;letter-spacing:.12em;background:var(--gSoft);border-radius:14px;padding:10px 16px;text-align:center}
+.mrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.mrow .emo{width:3.2em;text-align:center;padding:4px;font-size:20px}
+.mrow .nm{flex:1 1 9em;width:auto}
+.mrow:not(.pay){flex-wrap:nowrap;gap:6px}.mrow:not(.pay) .nm{flex:1 1 4em}.mrow:not(.pay) .note{white-space:nowrap}.mrow:not(.pay) .chk{gap:3px}
+.mrow .link{padding:0 2px}
+.mrow .sm{flex:1 1 6.5em;font-size:12px;gap:2px}.mrow .sm input{min-height:38px}
+.mrow .chk{min-height:38px;font-size:14px}
+.mrow.pay .chip{min-width:3em;text-align:center}
 .tabbar{display:none}
 /* login */
 .auth{min-height:100vh;display:grid;place-items:center;padding:24px}
