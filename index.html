@@ -55,6 +55,7 @@
    <div class="big num" id="big">—</div>
    <div class="prog" id="prog"><i></i></div>
    <div class="pl"><span id="used"></span><span id="pct"></span></div>
+   <div class="pl shl" id="homeShare"></div>
    <div class="minis"><div class="mini"><span>수입</span><b class="num in" id="inc">0</b></div><div class="mini"><span>지출</span><b class="num out" id="exp">0</b></div></div>
   </div>
   <div class="card">
@@ -107,7 +108,8 @@
   <div class="card"><h2 style="margin-bottom:14px">카테고리별 지출</h2><div id="statDonut"></div></div>
   <div class="card"><div class="ch"><h2>예산 대비 실적</h2><button class="link" id="editCB">예산 수정</button></div><div id="catBud"></div></div>
   <div class="card"><h2>소비 성격</h2><div id="nature"></div></div>
-  <div class="card"><h2>누가 썼나요?</h2><div id="who"></div></div>
+  <div class="card"><h2>공동 · 개인</h2><div id="shareBox"></div></div>
+  <div class="card"><h2>사람별 지출</h2><div id="who"></div></div>
  </section>
 
  <!-- CARDS -->
@@ -170,7 +172,7 @@
    <h2>설정</h2>
    <label>가계부 이름<input id="sName" placeholder="우리 집"></label>
    <label>월 예산 (한 달에 쓸 돈)<input id="sBudget" inputmode="numeric"></label>
-   <label>사용자 (쉼표로 구분, 첫 번째가 기본)<input id="sUsers" placeholder="공동, 남편, 아내"></label>
+   <label>사람 (쉼표로 구분)<input id="sUsers" placeholder="남편, 아내"></label>
    <label>건마다 따로 분류할 가게 (쉼표로 구분)<input id="sMixed" placeholder="쿠팡"></label>
    <p class="note" style="margin:-6px 0 0">여기 적은 가게는 한 건을 바꿔도 다른 건이 같이 바뀌지 않고, 처음엔 <b>생활</b>로 들어가요.</p>
    <label>한 줄 입력 기본 결제수단<select id="sDef"></select></label>
@@ -219,10 +221,11 @@
 <div class="dlg" id="eDlg" role="dialog" aria-modal="true" aria-labelledby="eT"><div>
  <div class="dh"><h2 id="eT">새로운 거래</h2><button data-close aria-label="닫기">×</button></div>
  <div class="seg" id="eType"><button data-t="out" aria-pressed="true">지출</button><button data-t="in" aria-pressed="false">수입</button><button data-t="move" aria-pressed="false">이체</button></div>
+ <div class="seg sh2" id="eShare" role="group" aria-label="공동 또는 개인"><button data-s="joint" aria-pressed="true">👫 공동</button><button data-s="personal" aria-pressed="false">🙋 개인</button></div>
  <label>금액 (원)<input id="eAmt" inputmode="numeric" placeholder="0"></label>
  <label>사용처<input id="eM" placeholder="예: 저녁 외식"></label>
  <label>메모<input id="eMemo" placeholder="예: 친구 생일 모임"></label>
- <div class="two"><label id="eCatL">카테고리<select id="eCat"></select></label><label>사용자<select id="eWho"></select></label></div>
+ <div class="two"><label id="eCatL">카테고리<select id="eCat"></select></label><label>누가 썼나요<select id="eWho"></select></label></div>
  <div class="two"><label>결제수단 / 출금<select id="eCard"></select></label><label>거래 날짜<input id="eD" type="date"></label></div>
  <div class="two" id="eOutOnly"><label>지출 성격<select id="eNat"><option value="var">변동비</option><option value="fixed">고정비</option></select></label><label>필요성<select id="eNeed"><option>필수</option><option>선택</option></select></label></div>
  <details id="eSplit"><summary>엔빵 (나눠 내기)</summary><div class="two" style="margin-top:8px"><label>인원 (나 포함)<input id="eN" inputmode="numeric" placeholder="예: 4"></label><label>돌려받은 돈<input id="eBack" inputmode="numeric" placeholder="인원만 넣으면 자동"></label></div><p class="note">카드 사용액은 그대로, 내 지출에는 내 몫만 잡혀요.</p></details>

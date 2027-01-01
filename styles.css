@@ -148,6 +148,15 @@ summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--g);min-height:
 .mrow .sm{flex:1 1 6.5em;font-size:12px;gap:2px}.mrow .sm input{min-height:38px}
 .mrow .chk{min-height:38px;font-size:14px}
 .mrow.pay .chip{min-width:3em;text-align:center}
+:root{--pers:light-dark(#b0742a,#e6b877);--persSoft:light-dark(#f6e6cf,#3a2e1e)}
+.chip.joint{background:var(--g);color:var(--gInk);font-weight:800}
+.chip.pers{background:var(--persSoft);color:var(--pers);font-weight:800;border:1px solid color-mix(in srgb,var(--pers) 40%,transparent)}
+.seg.sh2{grid-template-columns:1fr 1fr}
+.seg.sh2 button[data-s=joint][aria-pressed=true]{background:var(--g);color:var(--gInk)}
+.seg.sh2 button[data-s=personal][aria-pressed=true]{background:var(--pers);color:#fff}
+.hbar.personal .t i{background:var(--pers)}
+.t.st2{display:flex}.t.st2 i{border-radius:0!important}.t.st2 i.j{background:var(--g)}.t.st2 i.p{background:var(--pers)}
+.shl{margin:12px 0 0;justify-content:flex-start;gap:14px;font-size:14px}
 .tabbar{display:none}
 /* login */
 .auth{min-height:100vh;display:grid;place-items:center;padding:24px}
